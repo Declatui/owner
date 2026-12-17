@@ -171,7 +171,19 @@ async def update_stats():
 
 
 # ---------- Bot ----------
+DELETE_AFTER = 30  # số giây trước khi embed của lệnh tự xóa
+
+
+class AutoDeleteContext(commands.Context):
+    async def send(self, *args, **kwargs):
+        kwargs.setdefault("delete_after", DELETE_AFTER)
+        return await super().send(*args, **kwargs)
+
+
 class Bot(commands.Bot):
+    async def get_context(self, origin, *, cls=AutoDeleteContext):
+        return await super().get_context(origin, cls=cls)
+
     def __init__(self):
         intents = discord.Intents.default()
         intents.members = True          # welcome và thống kê
@@ -385,7 +397,7 @@ async def on_message(message: discord.Message):
         save_data()
         await message.channel.send(embed=make_embed(
             message.guild, "back",
-            f"Chào mừng {message.author.mention} quay lại, đã tắt AFK."), delete_after=8)
+            f"Chào mừng {message.author.mention} quay lại, đã tắt AFK."), delete_after=DELETE_AFTER)
 
     # Báo khi tag người đang AFK
     for user in set(message.mentions):
@@ -393,7 +405,8 @@ async def on_message(message: discord.Message):
         if info and not message.content.startswith("!"):
             await message.channel.send(embed=make_embed(
                 message.guild, "afk",
-                f"{user.display_name} đang AFK: {info['reason']} (<t:{info['since']}:R>)"))
+                f"{user.display_name} đang AFK: {info['reason']} (<t:{info['since']}:R>)"),
+                delete_after=DELETE_AFTER)
 
     await bot.process_commands(message)
 
